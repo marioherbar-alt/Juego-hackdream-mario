@@ -1,0 +1,1008 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Infected Farm Slaughter - Made with Ludo.ai</title>
+    <meta name="description" content="Interactive playable game created with Ludo.ai - AI-powered game development platform">
+    <meta name="generator" content="Ludo.ai">
+    <meta name="author" content="Ludo.ai">
+    <meta name="keywords" content="playable game, interactive, AI-generated, Ludo.ai, threejs">
+    <meta name="created-date" content="2025-09-28">
+    <meta name="game-engine" content="threejs">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎮</text></svg>">
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            background: #000;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            color: white;
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+        }
+        .game-header {
+            background: rgba(0, 0, 0, 0.8);
+            padding: 12px 20px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            flex-shrink: 0;
+        }
+        .game-title {
+            font-size: 18px;
+            font-weight: 600;
+            margin: 0 0 4px 0;
+            color: #fff;
+        }
+        .game-info {
+            font-size: 12px;
+            color: rgba(255, 255, 255, 0.7);
+            margin: 0;
+        }
+        .game-description {
+            font-size: 13px;
+            color: rgba(255, 255, 255, 0.9);
+            margin: 8px 0 0 0;
+            line-height: 1.4;
+        }
+        .game-engine {
+            display: inline-block;
+            background: rgba(255, 255, 255, 0.1);
+            padding: 2px 6px;
+            border-radius: 3px;
+            font-size: 10px;
+            margin-left: 8px;
+            text-transform: uppercase;
+            font-weight: 500;
+        }
+        #gameContainer {
+            flex: 1;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 0;
+        }
+        canvas {
+            display: block;
+            margin: 0 auto;
+            max-width: 100vw;
+            max-height: 100vh;
+            width: auto;
+            height: auto;
+        }
+        body > canvas {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            z-index: 1;
+        }
+        .ludo-footer {
+            position: fixed;
+            bottom: 0;
+            right: 0;
+            padding: 8px 12px;
+            background: rgba(0, 0, 0, 0.7);
+            color: rgba(255, 255, 255, 0.6);
+            font-size: 11px;
+            text-decoration: none;
+            border-top-left-radius: 4px;
+            transition: all 0.2s ease;
+            z-index: 1000;
+        }
+        .ludo-footer:hover {
+            background: rgba(0, 0, 0, 0.9);
+            color: rgba(255, 255, 255, 0.9);
+        }
+    </style>
+</head>
+<body>
+    <div class="game-header">
+        <h1 class="game-title">Infected Farm Slaughter</h1>
+        <p class="game-info">
+            Created with Ludo.ai on 2025-09-28
+            <span class="game-engine">threejs</span>
+        </p>
+        <p class="game-description">Infected Farm Slaughter is a first-person survival shooter where players must defend a farm from infected livestock. Players can use an assault rifle or a knife to eliminate infected animals, but must strategically manage their resources and avoid being overwhelmed. The game features a dynamic environment, escalating waves of enemies, and resource management mechanics.</p>
+        <p class="game-description"><strong>How to Play:</strong> Use WASD to move, Space to jump, and the mouse to look. Left-click to shoot or swing your knife. Right-click to aim. Press '1' for the assault rifle, 'O' for the knife, '2' for explosives, and '3' for lettuce. Press 'E' to interact with pickups or sacrifice healthy animals. Your goal is to survive waves of infected animals and manage your sacrifice quota.</p>
+    </div>
+    <div id="gameContainer"></div>
+    <a href="https://ludo.ai" target="_blank" class="ludo-footer">
+        Made with Ludo.ai
+    </a>
+    <script type="importmap" crossorigin="anonymous">{"imports": {"three": "https://unpkg.com/three@0.176.0/build/three.module.js", "three/addons/": "https://unpkg.com/three@0.176.0/examples/jsm/"}}</script>
+    <script type="module">
+        // Ludo.ai Playable Game
+        // Generated on: 2025-09-28
+        // Engine: threejs
+        // Title: Infected Farm Slaughter
+        
+        // Monitor for canvas elements and move them to gameContainer
+        const gameContainer = document.getElementById('gameContainer');
+        
+        // Function to move canvas elements to gameContainer
+        function moveCanvasToContainer() {
+            const canvases = document.querySelectorAll('body > canvas');
+            canvases.forEach(canvas => {
+                if (canvas.parentElement === document.body) {
+                    gameContainer.appendChild(canvas);
+                }
+            });
+        }
+        
+        // Monitor for new canvas elements
+        const observer = new MutationObserver(() => {
+            moveCanvasToContainer();
+        });
+        observer.observe(document.body, { childList: true });
+        
+        // Initial check
+        setTimeout(moveCanvasToContainer, 100);
+        
+        import * as THREE from 'three';
+import { PointerLockControls } from 'three/addons/controls/PointerLockControls.js';
+const WIDTH = window.innerWidth;
+const HEIGHT = window.innerHeight;
+const FARM_SIZE = 500;
+const PLAYER_HEIGHT = 5;
+const PLAYER_SPEED = 5;
+const PLAYER_JUMP = 10;
+const GRAVITY = 30;
+const INFECTED_COUNT = 15;
+const HEALTHY_COUNT = 15;
+const ANIMAL_TYPES = ['cow', 'pig', 'chicken'];
+const INFECTED_SPEED = 2.5;
+const INFECTED_DETECT_RANGE = 50;
+const INFECTED_ATTACK_RANGE = 2;
+const KNIFE_RANGE = 3;
+const GUN_FIRE_RATE = 0.1;
+const SACRIFICE_PER_GUN_KILLS = 5;
+const MAX_HEALTH = 3;
+let scene, camera, renderer, controls, clock;
+let player = {
+    velocity: new THREE.Vector3(),
+    direction: new THREE.Vector3(),
+    onGround: false,
+    health: MAX_HEALTH,
+    killsGun: 0,
+    killsKnife: 0,
+    kills: 0,
+    sacrificesNeeded: 0,
+    sacrificesDone: 0,
+    healthyLeft: HEALTHY_COUNT,
+    infectedLeft: INFECTED_COUNT,
+    lettuce: 0,
+    explosives: 0,
+    weapon: 'gun',
+    canShoot: true,
+    lastShot: 0,
+    lastKnife: 0
+};
+let animals = [];
+let healthyAnimals = [];
+let infectedAnimals = [];
+let pickups = [];
+let thrownItems = [];
+let explosions = [];
+let particles = [];
+let keys = {};
+let gameState = 'menu';
+let fade = { v: 1, dir: 0 };
+let wave = 1;
+let waveTimer = 0;
+let overlay, hud, crosshair, prompt, minimap, restartBtn;
+let gunMesh, knifeMesh;
+let interactPrompt = '';
+let interactTarget = null;
+function createOverlay() {
+    overlay = document.createElement('div');
+    overlay.style.position = 'absolute';
+    overlay.style.top = 0;
+    overlay.style.left = 0;
+    overlay.style.width = '100vw';
+    overlay.style.height = '100vh';
+    overlay.style.background = 'rgba(0,0,0,1)';
+    overlay.style.display = 'flex';
+    overlay.style.flexDirection = 'column';
+    overlay.style.justifyContent = 'center';
+    overlay.style.alignItems = 'center';
+    overlay.style.zIndex = 10;
+    overlay.style.transition = 'background 0.5s';
+    overlay.innerHTML = `<h1 style="color:#fff;font-size:3em;margin:0;">INFECTED FARM SLAUGHTER</h1>
+    <p style="color:#fff;font-size:1.2em;">WASD: Move &nbsp; Mouse: Look &nbsp; LMB: Shoot/Swing &nbsp; RMB: Aim &nbsp; 1: Gun &nbsp; O: Knife &nbsp; E: Interact/Pickup &nbsp; Space: Jump</p>
+    <button id="startBtn" style="font-size:2em;padding:0.5em 2em;">Start</button>`;
+    document.body.appendChild(overlay);
+    document.getElementById('startBtn').onclick = () => {
+        overlay.style.display = 'none';
+        startGame();
+    };
+}
+function createHUD() {
+    hud = document.createElement('div');
+    hud.style.position = 'absolute';
+    hud.style.top = '10px';
+    hud.style.left = '10px';
+    hud.style.color = '#fff';
+    hud.style.fontFamily = 'Arial';
+    hud.style.fontSize = '1.1em';
+    hud.style.zIndex = 5;
+    hud.style.textShadow = '0 0 2px #000,0 0 5px #000';
+    document.body.appendChild(hud);
+    crosshair = document.createElement('div');
+    crosshair.style.position = 'absolute';
+    crosshair.style.left = '50%';
+    crosshair.style.top = '50%';
+    crosshair.style.transform = 'translate(-50%,-50%)';
+    crosshair.style.width = '16px';
+    crosshair.style.height = '16px';
+    crosshair.style.background = 'rgba(255,255,255,0.6)';
+    crosshair.style.borderRadius = '50%';
+    crosshair.style.zIndex = 6;
+    crosshair.style.pointerEvents = 'none';
+    document.body.appendChild(crosshair);
+    prompt = document.createElement('div');
+    prompt.style.position = 'absolute';
+    prompt.style.bottom = '15%';
+    prompt.style.left = '50%';
+    prompt.style.transform = 'translateX(-50%)';
+    prompt.style.fontSize = '1.5em';
+    prompt.style.color = '#fff';
+    prompt.style.textShadow = '0 0 5px #000';
+    prompt.style.zIndex = 8;
+    prompt.style.display = 'none';
+    document.body.appendChild(prompt);
+    restartBtn = document.createElement('button');
+    restartBtn.style.position = 'absolute';
+    restartBtn.style.left = '50%';
+    restartBtn.style.top = '60%';
+    restartBtn.style.transform = 'translate(-50%,-50%)';
+    restartBtn.style.fontSize = '2em';
+    restartBtn.style.padding = '0.5em 2em';
+    restartBtn.style.zIndex = 20;
+    restartBtn.innerText = 'Restart';
+    restartBtn.style.display = 'none';
+    document.body.appendChild(restartBtn);
+    restartBtn.onclick = () => {
+        restartBtn.style.display = 'none';
+        overlay.style.display = 'none';
+        startGame();
+    };
+}
+function updateHUD() {
+    hud.innerHTML =
+        `Health: <span style="color:${player.health === 3 ? '#0f0' : player.health === 2 ? '#ff0' : '#f00'}">${player.health}</span> / ${MAX_HEALTH}<br>
+        Infected: ${player.infectedLeft} / ${INFECTED_COUNT + (wave-1)*5}<br>
+        Healthy Left: ${player.healthyLeft} / ${HEALTHY_COUNT}<br>
+        Sacrifice Quota: ${player.sacrificesDone} / ${player.sacrificesNeeded}<br>
+        Lettuce: ${player.lettuce} &nbsp; Explosives: ${player.explosives}<br>
+        Weapon: ${player.weapon === 'gun' ? 'Assault Rifle' : player.weapon === 'knife' ? 'Knife' : player.weapon === 'lettuce' ? 'Lettuce' : 'Explosive'}<br>
+        Wave: ${wave}`;
+    if (interactPrompt) {
+        prompt.innerText = interactPrompt;
+        prompt.style.display = 'block';
+    } else {
+        prompt.style.display = 'none';
+    }
+}
+function fadeToBlack(cb) {
+    fade.v = 0;
+    fade.dir = 1;
+    const fadeDiv = overlay;
+    fadeDiv.style.background = 'rgba(0,0,0,0)';
+    fadeDiv.style.display = 'flex';
+    let t = 0;
+    function fader() {
+        t += 0.03;
+        fadeDiv.style.background = `rgba(0,0,0,${Math.min(t,1)})`;
+        if (t < 1) requestAnimationFrame(fader);
+        else {
+            fadeDiv.style.background = `rgba(0,0,0,1)`;
+            cb();
+        }
+    }
+    fader();
+}
+function fadeFromBlack() {
+    const fadeDiv = overlay;
+    let t = 1;
+    function fader() {
+        t -= 0.03;
+        fadeDiv.style.background = `rgba(0,0,0,${Math.max(t,0)})`;
+        if (t > 0) requestAnimationFrame(fader);
+        else fadeDiv.style.display = 'none';
+    }
+    fader();
+}
+function startGame() {
+    if (scene) {
+        renderer.dispose();
+        renderer.forceContextLoss();
+        document.body.removeChild(renderer.domElement);
+        animals.forEach(a => scene.remove(a.mesh));
+        healthyAnimals.forEach(a => scene.remove(a.mesh));
+        infectedAnimals.forEach(a => scene.remove(a.mesh));
+        pickups.forEach(p => scene.remove(p.mesh));
+        thrownItems.forEach(t => scene.remove(t.mesh));
+        explosions.forEach(e => scene.remove(e.mesh));
+        particles.forEach(p => scene.remove(p.mesh));
+    }
+    animals = [];
+    healthyAnimals = [];
+    infectedAnimals = [];
+    pickups = [];
+    thrownItems = [];
+    explosions = [];
+    particles = [];
+    keys = {};
+    player = {
+        velocity: new THREE.Vector3(),
+        direction: new THREE.Vector3(),
+        onGround: false,
+        health: MAX_HEALTH,
+        killsGun: 0,
+        killsKnife: 0,
+        kills: 0,
+        sacrificesNeeded: 0,
+        sacrificesDone: 0,
+        healthyLeft: HEALTHY_COUNT,
+        infectedLeft: INFECTED_COUNT,
+        lettuce: 0,
+        explosives: 0,
+        weapon: 'gun',
+        canShoot: true,
+        lastShot: 0,
+        lastKnife: 0
+    };
+    interactPrompt = '';
+    interactTarget = null;
+    wave = 1;
+    waveTimer = 0;
+    gameState = 'playing';
+    init();
+    fadeFromBlack();
+}
+function randomInFarm() {
+    return (Math.random() - 0.5) * FARM_SIZE * 0.8;
+}
+function perlin(x, y) {
+    return Math.sin(x*0.05)*Math.cos(y*0.05)*5 + Math.sin(x*0.01)*Math.cos(y*0.01)*10;
+}
+function createTerrain() {
+    const geo = new THREE.PlaneGeometry(FARM_SIZE, FARM_SIZE, 64, 64);
+    for (let i=0; i<geo.attributes.position.count; ++i) {
+        const x = geo.attributes.position.getX(i);
+        const y = geo.attributes.position.getY(i);
+        geo.attributes.position.setZ(i, perlin(x,y));
+    }
+    geo.computeVertexNormals();
+    const mat = new THREE.MeshLambertMaterial({color:0x557a3a});
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.rotation.x = -Math.PI/2;
+    mesh.receiveShadow = true;
+    return mesh;
+}
+function createBarn(x, z) {
+    const geo = new THREE.BoxGeometry(20, 15, 30);
+    const mat = new THREE.MeshLambertMaterial({color:0x6d4c2f});
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.position.set(x, 7.5, z);
+    mesh.castShadow = true;
+    scene.add(mesh);
+}
+function createPen(x, z) {
+    const geo = new THREE.CylinderGeometry(10,10,1,24,1,true);
+    const mat = new THREE.MeshLambertMaterial({color:0xcccccc,wireframe:true});
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.position.set(x, 0.5, z);
+    scene.add(mesh);
+}
+function createHayBale(x, z) {
+    const geo = new THREE.CylinderGeometry(3,3,5,12);
+    const mat = new THREE.MeshLambertMaterial({color:0xf6d776});
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.position.set(x, 2.5, z);
+    mesh.rotation.x = Math.random()*Math.PI;
+    scene.add(mesh);
+}
+function animalModel(type, infected) {
+    let mesh;
+    if (type === 'cow') {
+        const body = new THREE.Mesh(new THREE.BoxGeometry(5,3,10), new THREE.MeshLambertMaterial({color:infected?0x5c7f5a:0xffffff}));
+        body.position.set(0,1.5,0);
+        const head = new THREE.Mesh(new THREE.BoxGeometry(2,2,3), new THREE.MeshLambertMaterial({color:infected?0x5c7f5a:0xdddddd}));
+        head.position.set(0,2,6.5);
+        body.add(head);
+        if (infected) {
+            const eye = new THREE.Mesh(new THREE.SphereGeometry(0.3,8,8), new THREE.MeshLambertMaterial({color:0xff0000,emissive:0xff0000,emissiveIntensity:0.9}));
+            eye.position.set(-0.5,0.5,1.2);
+            head.add(eye);
+            const eye2 = eye.clone();
+            eye2.position.set(0.5,0.5,1.2);
+            head.add(eye2);
+        }
+        mesh = body;
+    } else if (type === 'pig') {
+        const body = new THREE.Mesh(new THREE.SphereGeometry(2.2,12,12), new THREE.MeshLambertMaterial({color:infected?0x6fbf6f:0xffb6b6}));
+        body.position.set(0,2.2,0);
+        const head = new THREE.Mesh(new THREE.SphereGeometry(1.2,10,10), new THREE.MeshLambertMaterial({color:infected?0x6fbf6f:0xffcccc}));
+        head.position.set(0,2.5,2.5);
+        body.add(head);
+        if (infected) {
+            const eye = new THREE.Mesh(new THREE.SphereGeometry(0.2,8,8), new THREE.MeshLambertMaterial({color:0xff0000,emissive:0xff0000,emissiveIntensity:0.9}));
+            eye.position.set(-0.3,0.3,0.7);
+            head.add(eye);
+            const eye2 = eye.clone();
+            eye2.position.set(0.3,0.3,0.7);
+            head.add(eye2);
+        }
+        mesh = body;
+    } else {
+        const body = new THREE.Mesh(new THREE.BoxGeometry(1,1,1.5), new THREE.MeshLambertMaterial({color:infected?0x7fc47f:0xffffff}));
+        body.position.set(0,0.5,0);
+        if (infected) {
+            const eye = new THREE.Mesh(new THREE.SphereGeometry(0.1,8,8), new THREE.MeshLambertMaterial({color:0xff0000,emissive:0xff0000,emissiveIntensity:0.9}));
+            eye.position.set(-0.2,0.3,0.7);
+            body.add(eye);
+            const eye2 = eye.clone();
+            eye2.position.set(0.2,0.3,0.7);
+            body.add(eye2);
+        }
+        mesh = body;
+    }
+    mesh.castShadow = true;
+    return mesh;
+}
+function spawnAnimals() {
+    let healthyInPens = 0;
+    for (let i=0; i<HEALTHY_COUNT; ++i) {
+        const type = ANIMAL_TYPES[i%3];
+        let x, z;
+        if (healthyInPens < 5) {
+            x = -FARM_SIZE/2 + 30 + healthyInPens*12;
+            z = -FARM_SIZE/2 + 30;
+            healthyInPens++;
+        } else {
+            x = randomInFarm();
+            z = randomInFarm();
+        }
+        const mesh = animalModel(type, false);
+        mesh.position.set(x, 0, z);
+        scene.add(mesh);
+        healthyAnimals.push({
+            type,
+            infected: false,
+            mesh,
+            state: 'idle',
+            timer: Math.random()*2,
+            fade: 1,
+            cullAnim: 0
+        });
+    }
+    for (let i=0; i<INFECTED_COUNT; ++i) {
+        const type = ANIMAL_TYPES[i%3];
+        const x = randomInFarm();
+        const z = randomInFarm();
+        const mesh = animalModel(type, true);
+        mesh.position.set(x, 0, z);
+        scene.add(mesh);
+        infectedAnimals.push({
+            type,
+            infected: true,
+            mesh,
+            state: 'wander',
+            timer: Math.random()*2,
+            target: null,
+            dead: false,
+            deathAnim: 0,
+            distracted: false,
+            distractionTime: 0
+        });
+    }
+}
+function spawnPickups() {
+    for (let i=0; i<20; ++i) {
+        const geo = new THREE.SphereGeometry(0.8,8,8);
+        const mat = new THREE.MeshLambertMaterial({color:0x3fa34d});
+        const mesh = new THREE.Mesh(geo, mat);
+        mesh.position.set(randomInFarm(), 0.8, randomInFarm());
+        scene.add(mesh);
+        pickups.push({type:'lettuce', mesh, taken:false});
+    }
+    for (let i=0; i<6; ++i) {
+        const geo = new THREE.CylinderGeometry(0.4,0.4,2,8);
+        const mat = new THREE.MeshLambertMaterial({color:0xcc2222,emissive:0xff0000});
+        const mesh = new THREE.Mesh(geo, mat);
+        mesh.position.set(randomInFarm(), 1, randomInFarm());
+        scene.add(mesh);
+        pickups.push({type:'explosive', mesh, taken:false});
+    }
+}
+function createWeaponMeshes() {
+    if (gunMesh) scene.remove(gunMesh);
+    if (knifeMesh) scene.remove(knifeMesh);
+    const gunGeo = new THREE.BoxGeometry(1,0.5,3);
+    const gunMat = new THREE.MeshLambertMaterial({color:0x222222});
+    gunMesh = new THREE.Mesh(gunGeo, gunMat);
+    gunMesh.position.set(0.5,-0.5,-1.5);
+    camera.add(gunMesh);
+    const knifeGeo = new THREE.BoxGeometry(0.2,0.1,1.2);
+    const knifeMat = new THREE.MeshLambertMaterial({color:0xaaaaaa,emissive:0xffffff,emissiveIntensity:0.2});
+    knifeMesh = new THREE.Mesh(knifeGeo, knifeMat);
+    knifeMesh.position.set(0.6,-0.3,-0.8);
+    knifeMesh.rotation.x = -0.3;
+    camera.add(knifeMesh);
+    gunMesh.visible = player.weapon === 'gun';
+    knifeMesh.visible = player.weapon === 'knife';
+}
+function throwItem(type) {
+    let mesh, color;
+    if (type === 'lettuce') {
+        mesh = new THREE.Mesh(new THREE.SphereGeometry(0.7,8,8), new THREE.MeshLambertMaterial({color:0x3fa34d}));
+        color = 0x3fa34d;
+    } else {
+        mesh = new THREE.Mesh(new THREE.CylinderGeometry(0.4,0.4,2,8), new THREE.MeshLambertMaterial({color:0xcc2222,emissive:0xff0000}));
+        color = 0xcc2222;
+    }
+    scene.add(mesh);
+    const dir = new THREE.Vector3();
+    camera.getWorldDirection(dir);
+    const pos = camera.position.clone().add(dir.clone().multiplyScalar(3)).add(new THREE.Vector3(0,-1,0));
+    mesh.position.copy(pos);
+    thrownItems.push({
+        type,
+        mesh,
+        velocity: dir.multiplyScalar(15).add(new THREE.Vector3(0,3,0)),
+        timer: 0,
+        active: true,
+        color
+    });
+}
+function explode(pos, radius) {
+    const geo = new THREE.SphereGeometry(0.1,8,8);
+    const mat = new THREE.MeshBasicMaterial({color:0xffa500});
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.position.copy(pos);
+    scene.add(mesh);
+    explosions.push({mesh, timer:0, pos, radius});
+    infectedAnimals.forEach(a => {
+        if (a.dead) return;
+        const d = a.mesh.position.distanceTo(pos);
+        if (d < radius) {
+            killInfected(a, 'gun');
+        }
+    });
+    healthyAnimals.forEach(a => {
+        if (a.fade < 1) return;
+        const d = a.mesh.position.distanceTo(pos);
+        if (d < radius) {
+            sacrificeHealthy(a, true);
+        }
+    });
+    const d = camera.position.distanceTo(pos);
+    if (d < radius) {
+        player.health -= 1;
+        if (player.health <= 0) endGame('lose');
+    }
+}
+function bloodBurst(pos, color) {
+    const geo = new THREE.BufferGeometry();
+    const count = 40;
+    const positions = [];
+    for (let i=0;i<count;++i) {
+        const dir = new THREE.Vector3(
+            (Math.random()-0.5)*2,
+            Math.random()*2,
+            (Math.random()-0.5)*2
+        ).normalize().multiplyScalar(Math.random()*2+1);
+        positions.push(pos.x,pos.y,pos.z);
+        positions.push(dir.x,dir.y,dir.z);
+    }
+    geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(positions),3));
+    const mat = new THREE.PointsMaterial({color,size:0.3});
+    const mesh = new THREE.Points(geo, mat);
+    scene.add(mesh);
+    particles.push({mesh, timer:0});
+}
+function killInfected(a, mode) {
+    if (a.dead) return;
+    a.dead = true;
+    a.deathAnim = 1;
+    a.mesh.material.transparent = true;
+    a.mesh.material.opacity = 1;
+    player.infectedLeft -= 1;
+    player.kills += 1;
+    if (mode === 'gun') {
+        player.killsGun += 1;
+        if (player.killsGun % SACRIFICE_PER_GUN_KILLS === 0) {
+            player.sacrificesNeeded += SACRIFICE_PER_GUN_KILLS;
+        }
+    } else {
+        player.killsKnife += 1;
+    }
+    bloodBurst(a.mesh.position, 0xaa0000);
+    if (player.infectedLeft <= 0) {
+        setTimeout(() => endGame('win'),800);
+    }
+}
+function sacrificeHealthy(a, force) {
+    if (a.fade < 1) return;
+    if (!force && player.sacrificesDone >= player.sacrificesNeeded) return;
+    a.cullAnim = 1;
+    player.healthyLeft -= 1;
+    player.sacrificesDone += 1;
+    a.state = 'culled';
+    if (player.healthyLeft <= 0) {
+        setTimeout(() => endGame('lose'),800);
+    }
+}
+function endGame(result) {
+    gameState = result === 'win' ? 'victory' : 'gameover';
+    overlay.style.display = 'flex';
+    overlay.innerHTML = `<h1 style="color:#fff;font-size:3em;margin:0;">${result==='win'?'Farm Cleared!':'You were overrun!'}</h1>
+    <p style="color:#fff;font-size:1.2em;">Kills: ${player.kills} &nbsp; Sacrifices: ${player.sacrificesDone}</p>`;
+    restartBtn.style.display = 'block';
+}
+function init() {
+    scene = new THREE.Scene();
+    scene.fog = new THREE.Fog(0x7d8e5d, 120, 350);
+    camera = new THREE.PerspectiveCamera(75, WIDTH/HEIGHT, 0.1, 800);
+    camera.position.set(0,PLAYER_HEIGHT,0);
+    renderer = new THREE.WebGLRenderer({antialias:true});
+    renderer.setSize(WIDTH, HEIGHT);
+    renderer.shadowMap.enabled = true;
+    document.body.appendChild(renderer.domElement);
+    controls = new PointerLockControls(camera, renderer.domElement);
+    document.body.addEventListener('click', () => {
+        if (gameState === 'playing') controls.lock();
+    });
+    controls.addEventListener('lock', ()=>{crosshair.style.display='block';});
+    controls.addEventListener('unlock', ()=>{crosshair.style.display='none';});
+    clock = new THREE.Clock();
+    const ambient = new THREE.AmbientLight(0x888888,0.8);
+    scene.add(ambient);
+    const sun = new THREE.DirectionalLight(0xf2f2f2,1.2);
+    sun.position.set(80,120,60);
+    sun.castShadow = true;
+    sun.shadow.mapSize.width = 2048;
+    sun.shadow.mapSize.height = 2048;
+    sun.shadow.camera.near = 10;
+    sun.shadow.camera.far = 300;
+    sun.shadow.camera.left = -100;
+    sun.shadow.camera.right = 100;
+    sun.shadow.camera.top = 100;
+    sun.shadow.camera.bottom = -100;
+    scene.add(sun);
+    const terrain = createTerrain();
+    scene.add(terrain);
+    for (let i=0;i<6;++i) createBarn(-FARM_SIZE/2+60+i*80, -FARM_SIZE/2+60);
+    for (let i=0;i<5;++i) createPen(-FARM_SIZE/2+30+i*12, -FARM_SIZE/2+30);
+    for (let i=0;i<12;++i) createHayBale(randomInFarm(), randomInFarm());
+    spawnAnimals();
+    spawnPickups();
+    createWeaponMeshes();
+    animate();
+}
+function animate() {
+    requestAnimationFrame(animate);
+    const dt = Math.min(clock.getDelta(),0.05);
+    if (gameState === 'playing') {
+        player.direction.set(0,0,0);
+        if (keys['KeyW']) player.direction.z -= 1;
+        if (keys['KeyS']) player.direction.z += 1;
+        if (keys['KeyA']) player.direction.x -= 1;
+        if (keys['KeyD']) player.direction.x += 1;
+        player.direction.normalize();
+        let move = new THREE.Vector3();
+        controls.getDirection(move);
+        move.y = 0; move.normalize();
+        let moveSide = new THREE.Vector3();
+        moveSide.crossVectors(camera.up, move).normalize();
+        let velocity = new THREE.Vector3();
+        velocity.add(move.multiplyScalar(player.direction.z*PLAYER_SPEED));
+        velocity.add(moveSide.multiplyScalar(player.direction.x*PLAYER_SPEED));
+        player.velocity.x = velocity.x;
+        player.velocity.z = velocity.z;
+        player.velocity.y -= GRAVITY*dt;
+        if (player.onGround) player.velocity.y = Math.max(0,player.velocity.y);
+        controls.getObject().position.addScaledVector(player.velocity, dt);
+        let pos = controls.getObject().position;
+        let groundY = perlin(pos.x,pos.z);
+        if (pos.y <= groundY+PLAYER_HEIGHT) {
+            pos.y = groundY+PLAYER_HEIGHT;
+            player.onGround = true;
+            player.velocity.y = 0;
+        } else player.onGround = false;
+        animals = healthyAnimals.concat(infectedAnimals);
+        healthyAnimals.forEach(a => {
+            if (a.state === 'culled') {
+                if (a.cullAnim > 0) {
+                    a.cullAnim -= dt*1.5;
+                    a.mesh.material.opacity = Math.max(0,a.cullAnim);
+                    if (a.cullAnim <= 0) scene.remove(a.mesh);
+                }
+                return;
+            }
+            a.timer -= dt;
+            if (a.timer < 0) {
+                a.timer = 2+Math.random()*2;
+                a.mesh.rotation.y += (Math.random()-0.5)*0.4;
+            }
+            a.mesh.position.y = perlin(a.mesh.position.x,a.mesh.position.z)+1.2+Math.sin(clock.elapsedTime*2)*0.08;
+        });
+        infectedAnimals.forEach(a => {
+            if (a.dead) {
+                if (a.deathAnim > 0) {
+                    a.deathAnim -= dt*2;
+                    a.mesh.scale.set(a.deathAnim,a.deathAnim,a.deathAnim);
+                    a.mesh.material.opacity = Math.max(0,a.deathAnim);
+                    if (a.deathAnim <= 0) scene.remove(a.mesh);
+                }
+                return;
+            }
+            let toPlayer = controls.getObject().position.clone().sub(a.mesh.position);
+            let dist = toPlayer.length();
+            let see = false;
+            if (dist < INFECTED_DETECT_RANGE) {
+                let ray = new THREE.Raycaster(a.mesh.position.clone().add(new THREE.Vector3(0,2,0)), toPlayer.normalize());
+                let intersects = ray.intersectObject(scene.children[0]);
+                if (!intersects.length || intersects[0].distance > dist) see = true;
+            }
+            if (a.distracted && a.distractionTime > 0) {
+                a.distractionTime -= dt;
+                let bait = a.target;
+                if (bait && bait.mesh) {
+                    let dir = bait.mesh.position.clone().sub(a.mesh.position);
+                    if (dir.length() > 1) {
+                        dir.normalize();
+                        a.mesh.position.add(dir.multiplyScalar(INFECTED_SPEED*dt));
+                    }
+                }
+                if (a.distractionTime <= 0) {
+                    a.distracted = false;
+                    a.target = null;
+                }
+            } else if (see && dist > INFECTED_ATTACK_RANGE) {
+                let v = toPlayer.normalize().multiplyScalar(INFECTED_SPEED*dt * (dist<15?2:1));
+                a.mesh.position.add(v);
+            } else if (!see) {
+                a.timer -= dt;
+                if (a.timer < 0) {
+                    a.timer = 2+Math.random()*2;
+                    a.mesh.rotation.y += (Math.random()-0.5)*0.5;
+                }
+                let dir = new THREE.Vector3(Math.sin(a.mesh.rotation.y),0,Math.cos(a.mesh.rotation.y));
+                a.mesh.position.add(dir.multiplyScalar(0.7*dt));
+            }
+            a.mesh.position.y = perlin(a.mesh.position.x,a.mesh.position.z)+1.2;
+            if (see && dist < INFECTED_ATTACK_RANGE) {
+                player.health -= dt*2;
+                if (player.health <= 0) {
+                    player.health = 0;
+                    endGame('lose');
+                }
+            }
+        });
+        pickups.forEach(p => {
+            if (p.taken) return;
+            let d = controls.getObject().position.distanceTo(p.mesh.position);
+            if (d < 3) {
+                interactPrompt = `Press E to pick up ${p.type}`;
+                interactTarget = p;
+            }
+        });
+        healthyAnimals.forEach(a => {
+            if (a.state === 'culled') return;
+            let d = controls.getObject().position.distanceTo(a.mesh.position);
+            if (d < 5 && player.sacrificesDone < player.sacrificesNeeded) {
+                interactPrompt = `Press E to sacrifice healthy animal`;
+                interactTarget = a;
+            }
+        });
+        if (interactPrompt === '') interactTarget = null;
+        thrownItems.forEach(t => {
+            if (!t.active) return;
+            t.velocity.y -= GRAVITY*dt;
+            t.mesh.position.addScaledVector(t.velocity,dt);
+            let groundY = perlin(t.mesh.position.x,t.mesh.position.z)+0.7;
+            if (t.mesh.position.y <= groundY) {
+                t.mesh.position.y = groundY;
+                if (t.type === 'lettuce') {
+                    t.active = false;
+                    infectedAnimals.forEach(a => {
+                        if (a.dead) return;
+                        let d = a.mesh.position.distanceTo(t.mesh.position);
+                        if (d < 30) {
+                            a.distracted = true;
+                            a.target = t;
+                            a.distractionTime = 6+Math.random()*4;
+                        }
+                    });
+                    setTimeout(()=>{scene.remove(t.mesh);},9000);
+                } else if (t.type === 'explosive') {
+                    t.active = false;
+                    explode(t.mesh.position,10);
+                    scene.remove(t.mesh);
+                }
+            }
+        });
+        explosions.forEach(e => {
+            e.timer += dt;
+            let s = 0.1+e.timer*12;
+            e.mesh.scale.set(s,s,s);
+            e.mesh.material.opacity = 1-e.timer;
+            if (e.timer > 0.7) scene.remove(e.mesh);
+        });
+        particles.forEach(p => {
+            p.timer += dt;
+            if (p.timer > 0.8) scene.remove(p.mesh);
+        });
+        waveTimer += dt;
+        if (player.infectedLeft <= 0 && wave < 3) {
+            wave += 1;
+            player.infectedLeft += 5;
+            for (let i=0;i<5;++i) {
+                const type = ANIMAL_TYPES[Math.floor(Math.random()*3)];
+                const x = randomInFarm();
+                const z = randomInFarm();
+                const mesh = animalModel(type, true);
+                mesh.position.set(x, 0, z);
+                scene.add(mesh);
+                infectedAnimals.push({
+                    type,
+                    infected: true,
+                    mesh,
+                    state: 'wander',
+                    timer: Math.random()*2,
+                    target: null,
+                    dead: false,
+                    deathAnim: 0,
+                    distracted: false,
+                    distractionTime: 0
+                });
+            }
+        }
+        updateHUD();
+    }
+    renderer.render(scene, camera);
+}
+document.addEventListener('keydown', e => {
+    keys[e.code] = true;
+    if (gameState !== 'playing') return;
+    if (e.code === 'Space' && player.onGround) {
+        player.velocity.y += PLAYER_JUMP;
+        player.onGround = false;
+    }
+    if (e.code === 'KeyO') {
+        player.weapon = player.weapon === 'knife' ? 'gun' : 'knife';
+        gunMesh.visible = player.weapon === 'gun';
+        knifeMesh.visible = player.weapon === 'knife';
+    }
+    if (e.code === 'Digit1') {
+        player.weapon = 'gun';
+        gunMesh.visible = true;
+        knifeMesh.visible = false;
+    }
+    if (e.code === 'Digit2' && player.explosives > 0) {
+        player.weapon = 'explosive';
+        gunMesh.visible = false;
+        knifeMesh.visible = false;
+    }
+    if (e.code === 'Digit3' && player.lettuce > 0) {
+        player.weapon = 'lettuce';
+        gunMesh.visible = false;
+        knifeMesh.visible = false;
+    }
+    if (e.code === 'KeyE') {
+        if (interactTarget) {
+            if (interactTarget.type === 'lettuce') {
+                if (player.lettuce < 3) {
+                    player.lettuce += 1;
+                    interactTarget.taken = true;
+                    scene.remove(interactTarget.mesh);
+                    interactPrompt = '';
+                }
+            } else if (interactTarget.type === 'explosive') {
+                if (player.explosives < 3) {
+                    player.explosives += 1;
+                    interactTarget.taken = true;
+                    scene.remove(interactTarget.mesh);
+                    interactPrompt = '';
+                }
+            } else if (interactTarget.state === undefined || interactTarget.state === 'idle') {
+                if (player.sacrificesDone < player.sacrificesNeeded) {
+                    sacrificeHealthy(interactTarget, false);
+                    interactPrompt = '';
+                }
+            }
+        }
+    }
+});
+document.addEventListener('keyup', e => {
+    keys[e.code] = false;
+});
+document.addEventListener('mousedown', e => {
+    if (gameState !== 'playing') return;
+    if (e.button === 0) {
+        if (player.weapon === 'gun' && player.canShoot) {
+            shootGun();
+        } else if (player.weapon === 'knife') {
+            swingKnife();
+        } else if (player.weapon === 'lettuce' && player.lettuce > 0) {
+            throwItem('lettuce');
+            player.lettuce -= 1;
+        } else if (player.weapon === 'explosive' && player.explosives > 0) {
+            throwItem('explosive');
+            player.explosives -= 1;
+        }
+    }
+});
+document.addEventListener('mouseup', e => {
+    if (e.button === 0 && player.weapon === 'gun') {
+        player.canShoot = true;
+    }
+});
+document.addEventListener('mousemove', e => {});
+function shootGun() {
+    const now = clock.elapsedTime;
+    if (now - player.lastShot < GUN_FIRE_RATE) return;
+    player.lastShot = now;
+    const dir = new THREE.Vector3();
+    camera.getWorldDirection(dir);
+    const origin = camera.position.clone();
+    const ray = new THREE.Raycaster(origin, dir, 0, 100);
+    let hit = null, minD = 999;
+    infectedAnimals.forEach(a => {
+        if (a.dead) return;
+        const box = new THREE.Box3().setFromObject(a.mesh);
+        const intersect = ray.ray.intersectBox(box, new THREE.Vector3());
+        if (intersect) {
+            const d = origin.distanceTo(intersect);
+            if (d < minD) {
+                minD = d;
+                hit = a;
+            }
+        }
+    });
+    if (hit) {
+        killInfected(hit, 'gun');
+        bloodBurst(hit.mesh.position, 0xaa0000);
+    }
+    const tracer = new THREE.Line(
+        new THREE.BufferGeometry().setFromPoints([origin,origin.clone().add(dir.multiplyScalar(50))]),
+        new THREE.LineBasicMaterial({color:0xffff00})
+    );
+    scene.add(tracer);
+    setTimeout(()=>scene.remove(tracer),80);
+}
+function swingKnife() {
+    const now = clock.elapsedTime;
+    if (now - player.lastKnife < 0.4) return;
+    player.lastKnife = now;
+    const dir = new THREE.Vector3();
+    camera.getWorldDirection(dir);
+    const origin = camera.position.clone();
+    let hit = null, minD = 999;
+    infectedAnimals.forEach(a => {
+        if (a.dead) return;
+        const d = a.mesh.position.distanceTo(origin);
+        if (d < KNIFE_RANGE && d < minD) {
+            minD = d;
+            hit = a;
+        }
+    });
+    if (hit) {
+        killInfected(hit, 'knife');
+        bloodBurst(hit.mesh.position, 0xaa0000);
+    }
+}
+window.addEventListener('resize',()=>{
+    camera.aspect = window.innerWidth/window.innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(window.innerWidth,window.innerHeight);
+});
+createOverlay();
+createHUD();
+    </script>
+</body>
+</html>
